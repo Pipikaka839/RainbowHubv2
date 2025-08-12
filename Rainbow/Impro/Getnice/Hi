@@ -1,0 +1,105 @@
+-- RAINBOW HUB - Smooth Speed Tween (48 studs/sec)
+-- LocalScript in StarterPlayerScripts
+
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+-- CONFIG
+local hoverHeight = 4 -- studs above base before descending
+local moveSpeed = 48 -- studs per second (faster than before)
+local guiCornerRadius = UDim.new(0, 12) -- smooth rounded edges
+
+-- Rainbow color cycle function
+local function cycleRainbow(guiObj)
+	task.spawn(function()
+		while task.wait() do
+			for hue = 0, 1, 0.01 do
+				guiObj.TextColor3 = Color3.fromHSV(hue, 1, 1)
+				task.wait(0.03)
+			end
+		end
+	end)
+end
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RainbowHub"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 120)
+frame.Position = UDim2.new(0.3, 0, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+Instance.new("UICorner", frame).CornerRadius = guiCornerRadius
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.Text = "RAINBOW HUB"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = frame
+cycleRainbow(title)
+
+-- Buttons
+local setBaseBtn = Instance.new("TextButton")
+setBaseBtn.Size = UDim2.new(1, -20, 0, 35)
+setBaseBtn.Position = UDim2.new(0, 10, 0, 35)
+setBaseBtn.Text = "Set Base"
+setBaseBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+setBaseBtn.Font = Enum.Font.Gotham
+setBaseBtn.TextScaled = true
+setBaseBtn.Parent = frame
+Instance.new("UICorner", setBaseBtn).CornerRadius = guiCornerRadius
+
+local followBaseBtn = Instance.new("TextButton")
+followBaseBtn.Size = UDim2.new(1, -20, 0, 35)
+followBaseBtn.Position = UDim2.new(0, 10, 0, 75)
+followBaseBtn.Text = "Follow Base"
+followBaseBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+followBaseBtn.Font = Enum.Font.Gotham
+followBaseBtn.TextScaled = true
+followBaseBtn.Parent = frame
+Instance.new("UICorner", followBaseBtn).CornerRadius = guiCornerRadius
+
+-- Vars
+local baseCFrame = nil
+local following = false
+
+-- Set Base button
+setBaseBtn.MouseButton1Click:Connect(function()
+	if hrp and hrp.Parent then
+		baseCFrame = hrp.CFrame
+	end
+end)
+
+-- Follow Base button
+followBaseBtn.MouseButton1Click:Connect(function()
+	if not baseCFrame or following then return end
+	following = true
+	
+	-- Hover target first
+	local hoverCFrame = CFrame.new(baseCFrame.Position + Vector3.new(0, hoverHeight, 0))
+	local dist = (hoverCFrame.Position - hrp.Position).Magnitude
+	local tweenTime = dist / moveSpeed
+	
+	local hoverTween = TweenService:Create(hrp, TweenInfo.new(tweenTime, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {CFrame = hoverCFrame})
+	hoverTween:Play()
+	hoverTween.Completed:Wait()
+	
+	-- Descend to exact base
+	local descendTime = hoverHeight / moveSpeed
+	local descendTween = TweenService:Create(hrp, TweenInfo.new(descendTime, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {CFrame = baseCFrame})
+	descendTween:Play()
+	descendTween.Completed:Wait()
+	
+	following = false
+end)
